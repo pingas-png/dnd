@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#151a16">
+  <meta name="description" content="Mapa físico interactivo del reino enano del Piso 5 de La Torre.">
+  <title>Piso 5 · Atlas de La Torre</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --page: #161a16;
+  --panel: #1c211c;
+  --paper: #ede9dc;
+  --muted: #b1b7a8;
+  --faint: #93a08f;
+  --gold: #dbb87c;
+  --line: #373e34;
+  --serif: Georgia, 'Times New Roman', serif;
+  font-family: system-ui, sans-serif;
+  background: var(--page);
+  color: var(--paper);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 285px; }
+button, summary, a { -webkit-tap-highlight-color: transparent; }
+button { color: inherit; font: inherit; cursor: pointer; }
+a { color: var(--gold); text-underline-offset: 4px; }
+:focus-visible { outline: 2px solid #f3d39c; outline-offset: 3px; }
+[hidden] { display: none !important; }
+.wrap { width: min(92%, 1440px); margin-inline: auto; }
+
+.masthead { border-bottom: 1px solid var(--line); }
+.masthead-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; color: #f1ecdb; font-family: var(--serif); font-size: 1.22rem; }
+.brand-mark { width: 31px; height: 31px; border: 1px solid #76613f; display: flex; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 6px; }
+.brand-mark i { width: 3px; height: 9px; background: var(--gold); }
+.brand-mark i:nth-child(2) { height: 16px; }
+.divider { height: 19px; width: 1px; background: var(--line); margin-inline: 3px; }
+.masthead-caption, .sources summary { color: var(--muted); font-family: system-ui, sans-serif; font-size: .875rem; }
+.sources { position: relative; z-index: 5; }
+.sources summary { padding: 10px 0 10px 10px; cursor: pointer; }
+.source-menu { position: absolute; right: 0; top: 46px; width: min(348px, 88vw); background: #242b24; border: 1px solid #52594b; padding: 20px; box-shadow: 0 14px 34px #0008; border-radius: 7px; }
+.source-menu h2 { font: 1.25rem var(--serif); margin: 0; }
+.source-menu ul { padding-left: 20px; margin-block: 14px; }
+.source-menu li { margin: 8px 0; }
+.source-menu p { font-size: .875rem; color: var(--muted); margin: 0; line-height: 1.5; }
+
+.heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; padding: 34px 0 28px; }
+.heading h1 { font: normal clamp(3.55rem, 6vw, 5.6rem)/.96 var(--serif); letter-spacing: -.065em; margin: 0 0 12px; }
+.heading p { color: var(--gold); font: 1.27rem var(--serif); margin: 0; }
+.measurements { display: flex; gap: clamp(16px, 3vw, 44px); margin: 0 0 2px; }
+.measurements div { border-left: 1px solid #535346; padding: 2px 0 2px 15px; }
+.measurements dt { font-size: .875rem; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+.measurements dd { font-family: var(--serif); font-size: clamp(1.4rem, 2.8vw, 2.1rem); color: var(--paper); white-space: nowrap; margin: 0; font-variant-numeric: lining-nums; }
+.measurements small { font-size: .57em; color: var(--gold); }
+
+.atlas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 327px; gap: 20px; }
+.map, .index { min-width: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; overflow: hidden; }
+.map-stage { position: relative; isolation: isolate; overflow: hidden; min-height: 450px; height: clamp(450px, 59vh, 670px); background: radial-gradient(ellipse at 48% 47%, #404a3b, #252f27 54%, #1b221d 94%); }
+.map-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .23;
+  background: repeating-linear-gradient(0deg, transparent 0 31px, #b0b49c3e 31px 32px), repeating-linear-gradient(90deg, transparent 0 31px, #b0b49c3e 31px 32px);
+  mask-image: radial-gradient(ellipse at center, transparent 30%, #000 95%);
+  z-index: -1;
+}
+.map-stage canvas, .pin-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-stage canvas { cursor: grab; touch-action: none; }
+.map-stage canvas.dragging { cursor: grabbing; }
+.pin-layer { pointer-events: none; }
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  width: 33px;
+  height: 33px;
+  padding: 0;
+  border: 0;
+  background: none;
+  isolation: isolate;
+}
+.pin::before { content: ''; position: absolute; inset: 6px; background: #202920; border: 2px solid var(--pin-color); border-radius: 50%; box-shadow: 0 2px 7px #000e; }
+.pin.city::before { inset: 4px; background: #e9c88c; border: 2px solid #342919; }
+.pin.region::before { transform: rotate(45deg); inset: 8px; border-radius: 3px; }
+.pin-label {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% - 1px);
+  color: #fff5df;
+  background: #20241ff2;
+  border: 1px solid #88816e;
+  border-radius: 4px;
+  padding: 4px 8px;
+  box-shadow: 0 3px 12px #1119;
+  white-space: nowrap;
+  font-size: .81rem;
+  font-weight: 650;
+  display: none;
+}
+.pin.city { z-index: 1; }
+.pin.city .pin-label, .pin:hover .pin-label, .pin:focus-visible .pin-label, .pin.selected .pin-label { display: block; }
+.pin:hover, .pin:focus-visible, .pin.selected { z-index: 2; }
+.pin:hover::before, .pin:focus-visible::before, .pin.selected::before { background: #ffedbf; border-color: #50422a; }
+.pin.region .icon { display: none; }
+.pin .icon { width: 16px; height: 16px; z-index: 1; color: #302718; }
+.icon { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+
+.map-toolbar, .map-controls { display: flex; gap: 2px; padding: 4px; border: 1px solid #586354; background: #1b231fef; border-radius: 6px; z-index: 3; }
+.map-toolbar { position: absolute; top: 15px; left: 15px; }
+.map-toolbar button, .map-controls button { border: 0; background: transparent; border-radius: 3px; }
+.map-toolbar button { padding: 8px 10px; color: #c8d0c3; font-size: .875rem; font-weight: 600; }
+.map-toolbar button[aria-pressed="true"] { background: #3a483b; color: #fff1d5; }
+.map-toolbar button:hover, .map-controls button:hover { background: #405044; }
+.map-controls { position: absolute; bottom: 13px; right: 13px; }
+.rotate-controls { display: flex; border-right: 1px solid #586354; margin-right: 4px; padding-right: 4px; }
+.map-controls button { font-size: 1.18rem; width: 35px; height: 35px; line-height: 1; }
+.map-controls button:disabled { opacity: .43; cursor: default; }
+.compass { position: absolute; pointer-events: none; top: 16px; right: 17px; width: 48px; height: 48px; border: 1px solid #b4bc9b69; border-radius: 50%; background: #242e25ad; display: grid; place-items: center; }
+#compass-rose { width: 26px; height: 32px; display: grid; justify-items: center; align-content: start; }
+.compass span { font: .85rem var(--serif); color: #f9dfaf; }
+.compass i { display: block; width: 13px; height: 18px; background: linear-gradient(90deg, #e6c288 50%, #9e8d6b 50%); clip-path: polygon(50% 0, 98% 100%, 50% 76%, 2% 100%); }
+.map-caption { position: absolute; bottom: 16px; left: 16px; margin: 0; color: #e0dfcd; font-size: .8125rem; padding: 4px 5px; border-radius: 4px; background: #202820d9; pointer-events: none; }
+.map-footer { min-height: 55px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 15px; color: var(--muted); font-size: .875rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 17px; }
+.legend span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.legend-city, .legend-region { width: .66rem; height: .66rem; display: inline-block; }
+.legend-city { background: var(--gold); border-radius: 50%; }
+.legend-region { border: 1px solid #9eccc1; transform: rotate(45deg); }
+.map-hint { color: var(--muted); }
+.noscript { text-align: center; position: absolute; padding-inline: 20px; top: 100px; width: 100%; }
+
+.index { min-height: 0; max-height: calc(clamp(450px, 59vh, 670px) + 55px); display: flex; flex-direction: column; }
+.index-header { padding: 19px 16px 11px; }
+.index-header h2 { margin: 0 0 5px; font: 1.73rem/1.15 var(--serif); }
+.index-header p { color: var(--muted); margin: 0 0 14px; font-size: .875rem; }
+.filters { display: flex; gap: 4px; }
+.filters button { border: 1px solid #454e42; background: #222922; border-radius: 4px; padding: 6px 8px; font-size: .875rem; color: var(--muted); }
+.filters button[aria-pressed="true"] { background: #44392a; color: #ffdfad; border-color: #786343; }
+.filters button:hover { color: var(--paper); border-color: #8b8b72; }
+.entries { min-height: 0; flex: 1; overflow-y: auto; padding: 0 11px 6px 16px; scrollbar-width: thin; scrollbar-color: #546051 transparent; }
+.entry-heading { color: var(--faint); font-size: .8125rem; font-weight: 680; margin: 12px 1px 5px; }
+.entry-heading:first-child { margin-top: 2px; }
+.entry { width: 100%; display: grid; grid-template-columns: 34px 1fr 17px; gap: 9px; align-items: center; text-align: left; border: 1px solid transparent; border-bottom-color: #353e34; background: transparent; padding: 8px 5px; min-height: 54px; }
+.entry:hover, .entry[aria-current="true"] { background: #2c362c; border-color: #475748; border-radius: 4px; }
+.entry-icon { width: 32px; height: 32px; display: grid; place-items: center; color: var(--item-color, var(--gold)); background: #323a2f; border: 1px solid #465043; border-radius: 4px; }
+.entry strong { display: block; font-size: .95rem; line-height: 1.25; font-weight: 660; }
+.entry-subtitle { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.34; margin-top: 3px; }
+.item-cue { color: #a3ab97; font-size: 1.1rem; }
+.pending-link { display: grid; grid-template-columns: 25px 1fr 17px; align-items: center; gap: 8px; text-align: left; font-size: .875rem; font-weight: 630; border: 0; border-top: 1px solid #494a3e; background: #282821; padding: 13px 16px; color: #e4c18f; min-height: 53px; }
+.pending-link:hover { background: #353125; }
+.pending-link i { width: 18px; height: 18px; border: 1px solid #a58559; border-radius: 50%; text-align: center; line-height: 16px; font-size: .75rem; font-style: normal; }
+.atlas-footer { padding: 8px 0 18px; color: var(--faint); font-size: .875rem; }
+.atlas-footer p { margin: 7px 0; }
+
+dialog { width: min(540px, calc(100% - 28px)); max-height: calc(100% - 30px); color: var(--paper); border: 1px solid #826c4b; background: #242921; border-radius: 8px; padding: 0; box-shadow: 0 22px 70px #000b; }
+dialog::backdrop { background: #0b110cdc; }
+.sheet-inner { padding: 26px 29px 27px; position: relative; }
+.sheet-kind { color: var(--gold); margin: 0 44px 8px 0; font-size: .875rem; font-weight: 680; letter-spacing: .04em; }
+.sheet-inner h2 { font: clamp(1.9rem, 5vw, 2.55rem)/1.05 var(--serif); margin: 0 35px 10px 0; }
+.sheet-location { font-size: .9rem; color: #d3c6a9; margin: 0 0 15px; }
+#sheet-body { border-top: 1px solid #484f41; margin: 15px 0; padding-top: 4px; }
+#sheet-body p, .sheet-unknown { line-height: 1.55; }
+#sheet-body p { margin: 10px 0 0; }
+#sheet-body h3 { font-size: 1rem; margin: 14px 0 0; color: #edcc9b; }
+#sheet-body h3 + p { margin-top: 4px; }
+.sheet-unknown { color: #f0cf9a; background: #42382a; border-left: 2px solid #a78856; padding: 10px 12px; font-size: .875rem; }
+#sheet-source { display: inline-block; font-size: .875rem; }
+.close { position: absolute; right: 12px; top: 12px; width: 37px; height: 37px; padding: 0; font-size: 1.5rem; border: 1px solid #686959; color: var(--paper); background: #30382d; border-radius: 4px; }
+.close:hover { background: #404b3b; }
+
+@media (max-width: 1000px) {
+  .atlas-layout { gap: 13px; grid-template-columns: minmax(0, 1fr) 302px; }
+  .index-header { padding-inline: 12px; }
+  .entries { padding-left: 12px; }
+}
+@media (max-width: 780px) {
+  .atlas-layout { grid-template-columns: 1fr; }
+  .map-stage { height: clamp(390px, 62vw, 520px); min-height: 0; }
+  .index { max-height: 460px; }
+  .legend { gap: 8px 12px; }
+}
+@media (max-width: 480px) {
+  .wrap { width: 94%; }
+  .masthead-inner { min-height: 54px; }
+  .brand { gap: 7px; }
+  .masthead-caption, .divider { display: none; }
+  .heading { padding: 26px 0 20px; align-items: flex-start; flex-direction: column; gap: 17px; }
+  .heading p { font-size: 1.13rem; }
+  .measurements { gap: 21px; }
+  .measurements dd { font-size: 1.55rem; }
+  .map-stage { height: 390px; }
+  .map-toolbar { top: 10px; left: 10px; }
+  .compass { top: 10px; right: 10px; }
+  .map-controls { right: 8px; bottom: 8px; }
+  .map-controls button { width: 30px; }
+  .map-caption { left: 5px; bottom: 11px; max-width: calc(100% - 189px); line-height: 1.2; }
+  .map-footer { padding-inline: 10px; }
+  .map-hint { font-size: .8125rem; }
+  .pin-label { font-size: .75rem; padding-inline: 4px; }
+  .sheet-inner { padding: 24px 19px; }
+}
+.map-stage canvas { filter: drop-shadow(0 12px 10px #080d0ab3); }
+</style>
+  
+  
+  
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>La Torre</span>
+        <span class="divider"></span>
+        <span class="masthead-caption">Atlas de campaña</span>
+      </div>
+      <details class="sources">
+        <summary>Fuentes y alcance</summary>
+        <div class="source-menu">
+          <h2>Fuentes del mapa</h2>
+          <ul>
+            <li>Guía ilustrada del Piso 5</li>
+            <li>Mapa anotado de referencia</li>
+            <li>Guía de mesa · El peaje</li>
+            <li>Guía de mesa · La cantera</li>
+          </ul>
+          <p>La maqueta sigue las ubicaciones descritas en la guía. Las alturas visuales están exageradas y los contornos, las costas y los cauces son esquemáticos.</p>
+        </div>
+      </details>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="heading" aria-labelledby="title">
+      <div>
+        <h1 id="title">Piso 5</h1>
+        <p>El reino enano de Kákram</p>
+      </div>
+      <dl class="measurements">
+        <div><dt>Superficie</dt><dd>22.524 <small>km²</small></dd></div>
+        <div><dt>Diámetro del círculo</dt><dd>169,35 <small>km</small></dd></div>
+      </dl>
+    </section>
+    <div class="atlas-layout">
+      <section class="map" aria-label="Maqueta física del Piso 5">
+        <div class="map-stage" id="map-stage">
+          <canvas id="terrain" aria-label="Maqueta del terreno circular" role="img"></canvas>
+          <div id="pins" class="pin-layer"></div>
+          <div class="map-toolbar" aria-label="Modo de vista">
+            <button type="button" id="relief" aria-pressed="true">Relieve 3D</button>
+            <button type="button" id="top" aria-pressed="false">Cenital</button>
+          </div>
+          <div class="compass" aria-hidden="true"><div id="compass-rose"><span>N</span><i></i></div></div>
+          <div class="map-controls" aria-label="Controles del mapa">
+            <div class="rotate-controls">
+              <button type="button" id="left" aria-label="Girar a la izquierda" title="Girar a la izquierda">↶</button>
+              <button type="button" id="right" aria-label="Girar a la derecha" title="Girar a la derecha">↷</button>
+            </div>
+            <button type="button" id="zoom-in" aria-label="Acercar" title="Acercar">+</button>
+            <button type="button" id="zoom-out" aria-label="Alejar" title="Alejar">−</button>
+            <button type="button" id="reset" aria-label="Restablecer vista" title="Restablecer vista">⤾</button>
+          </div>
+          <p class="map-caption">Relieve esquemático · alturas exageradas</p>
+          <noscript><p class="noscript">Activá JavaScript para explorar la maqueta y abrir las fichas.</p></noscript>
+        </div>
+        <div class="map-footer">
+          <div class="legend"><span><i class="legend-city"></i> Ciudad</span><span><i class="legend-region"></i> Región orientativa</span></div>
+          <span class="map-hint">Arrastrá para girar · Tocá un marcador para abrir su ficha</span>
+        </div>
+      </section>
+      <aside class="index" aria-labelledby="index-title">
+        <div class="index-header">
+          <h2 id="index-title">Lugares</h2>
+          <p>Explorá el terreno y sus asentamientos.</p>
+          <div class="filters" role="group" aria-label="Filtrar lugares">
+            <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" data-filter="city" aria-pressed="false">Ciudades</button>
+            <button type="button" data-filter="region" aria-pressed="false">Regiones</button>
+            <button type="button" data-filter="other" aria-pressed="false">Otros</button>
+          </div>
+        </div>
+        <div id="entries" class="entries"></div>
+        <button type="button" class="pending-link" data-entry="pendientes">
+          <i aria-hidden="true">?</i><span>Datos por definir</span><span class="item-cue" aria-hidden="true">+</span>
+        </button>
+      </aside>
+    </div>
+    <footer class="atlas-footer">
+      <p>El piso conserva su límite circular de pared irrompible. El espesor de la maqueta es ilustrativo.</p>
+    </footer>
+  </main>
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-inner">
+      <form method="dialog"><button class="close" aria-label="Cerrar ficha" value="close" autofocus>×</button></form>
+      <p id="sheet-kind" class="sheet-kind"></p>
+      <h2 id="sheet-title"></h2>
+      <p id="sheet-location" class="sheet-location"></p>
+      <div id="sheet-body"></div>
+      <p id="sheet-unknown" class="sheet-unknown"></p>
+      <p id="sheet-source"></p>
+    </div>
+  </dialog>
+<script>
+'use strict';
+
+const radiusKm = Math.sqrt(22524 / Math.PI);
+const sourceIds = {
+  atlas: 'Guía ilustrada del Piso 5',
+  peaje: 'Guía de mesa · El peaje',
+  cantera: 'Guía de mesa · La cantera',
+};
+const cityPosition = (east, north) => [east / radiusKm, -north / radiusKm];
+
+const places = [
+  {
+    id: 'kar-durath', group: 'city', name: 'Kar-Dûrath', type: 'Capital',
+    subtitle: 'Sede de la corona', position: cityPosition(-12, 8),
+    location: '12 km al oeste y 8 km al norte del centro',
+    body: ['La capital de Kákram se abre en la montaña sobre una terraza fortificada. Su acceso domina el Paso de los Juramentos y un río de la vertiente occidental.', 'Sus niveles reúnen los salones de la corona, archivos, barrios y depósitos. Los cultivos subterráneos complementan el abastecimiento de los valles.'],
+    unknown: 'La coordenada ubica el acceso principal. La extensión de los barrios subterráneos y la población siguen por definir.',
+    page: 'p. 7',
+  },
+  {
+    id: 'barak-varn', group: 'city', name: 'Barak-Varn', type: 'Ciudad',
+    subtitle: 'Minería y metalurgia', position: cityPosition(27, 32),
+    location: '27 km al este y 32 km al norte del centro',
+    body: ['Ocupa un escarpe de la Meseta del Viento Seco, cerca del Gran Lago Oriental. Los barrios de piedra se escalonan en terrazas conectadas con galerías mineras y talleres.', 'Las fundiciones se sitúan aparte de las principales viviendas y ventilan hacia la ladera. La ciudad recibe alimentos y combustible de otras regiones.'],
+    unknown: 'Puerto, población y extensión subterránea por definir.',
+    page: 'p. 7',
+  },
+  {
+    id: 'thol-merak', group: 'city', name: 'Thol-Merak', type: 'Ciudad',
+    subtitle: 'Abastecimiento del sur', position: cityPosition(8, -48),
+    location: '8 km al este y 48 km al sur del centro',
+    body: ['Se asienta sobre una terraza donde confluyen dos ríos. Sus mercados, puentes, molinos, corrales y graneros ocupan la mayor extensión en superficie de las tres ciudades.', 'Distribuye alimentos y conecta las aldeas agrícolas con el Paso de las Carretas.'],
+    unknown: 'Población y extensión de los depósitos excavados por definir.',
+    page: 'p. 7',
+  },
+  {
+    id: 'corona', group: 'region', name: 'Corona Hendida', type: 'Cordillera',
+    subtitle: 'Cordillera central', position: [0.045, 0.22], color: '#b8aa96',
+    location: 'Centro, ligeramente al oeste · Eje NNO–SSE',
+    body: ['La cordillera tiene entre 25 y 40 km de ancho. Sus cumbres mayores alcanzan los 3.800–4.600 m. Al oeste se abren barrancos en laderas verdes; al este predominan escarpes y pendientes de piedra suelta.', 'Las coníferas de las cotas bajas dan paso a pastos alpinos y roca desnuda. Las galerías conocidas se interrumpen por derrumbes, cierres y sectores abandonados.'],
+    page: 'pp. 3–4',
+  },
+  {
+    id: 'escarcha', group: 'region', name: 'Altos de la Escarcha', type: 'Tundra de altura',
+    subtitle: 'Nieves y glaciares', position: [-0.20, -0.795], color: '#d3ddd8',
+    location: 'Extremo norte',
+    body: ['Las montañas se agrupan antes de alcanzar la pared. Pequeños glaciares y campos de nieve alimentan torrentes en ambas vertientes.', 'El frío se debe principalmente a la altitud. Nevadas, aludes y hielo pueden cerrar las rutas de superficie.'],
+    page: 'pp. 3–4',
+  },
+  {
+    id: 'veladas', group: 'region', name: 'Laderas Veladas', type: 'Bosque templado húmedo',
+    subtitle: 'Bosque húmedo occidental', position: [-0.61, -0.26], color: '#91ae78',
+    location: 'Oeste y noroeste',
+    body: ['Bosques de caducifolios en las tierras bajas y de coníferas en altura. Los caminos atraviesan valles con niebla, arroyos y cascadas. Algunos valles terminan contra la pared y contienen pequeños lagos.', 'La madera y otros productos forestales se intercambian con las ciudades.'],
+    page: 'pp. 3–4',
+  },
+  {
+    id: 'viento', group: 'region', name: 'Meseta del Viento Seco', type: 'Estepa elevada',
+    subtitle: 'Estepa sobre el lago', position: [0.39, -0.755], color: '#c8ac70',
+    location: 'Noreste · Terrazas del lago',
+    body: ['Estepa de pastos duros, matorrales y árboles dispersos. Las montañas retienen parte de la humedad y los cursos de agua abren barrancos hacia la costa.', 'La ganadería predomina sobre los cultivos. Manantiales, pozos y cisternas abastecen los asentamientos.'],
+    page: 'pp. 3 y 5',
+  },
+  {
+    id: 'cosecha', group: 'region', name: 'Valles de la Cosecha', type: 'Valles agrícolas',
+    subtitle: 'Cultivos y pasturas del sur', position: [-0.24, 0.68], color: '#c1bd73',
+    location: 'Sur y centro-sur',
+    body: ['Valles fértiles con ríos menos encajonados, pasturas y aldeas sobre terrazas. Molinos, huertas y graneros se reparten junto a los caminos y las acequias.', 'Desde aquí salen alimentos para las ciudades subterráneas.'],
+    page: 'pp. 3 y 6',
+  },
+  {
+    id: 'junco', group: 'region', name: 'Cuenca del Junco Negro', type: 'Humedal',
+    subtitle: 'Juncales y bosques inundables', position: [-0.61, 0.42], color: '#85bfa1',
+    location: 'Suroeste',
+    body: ['Los cursos occidentales pierden fuerza entre juncales, lagunas y bosques inundables. La tierra firme aparece en islas y elevaciones estrechas.', 'Barcas, puentes y calzadas permiten el tránsito.'],
+    unknown: 'El drenaje por sumideros hacia conductos profundos sigue como propuesta.',
+    page: 'pp. 3–4 y 6',
+  },
+  {
+    id: 'brasa', group: 'region', name: 'Tierras de la Brasa Apagada', type: 'Relieve volcánico',
+    subtitle: 'Basalto y volcanes antiguos', position: [0.56, 0.48], color: '#bc9988',
+    location: 'Sureste',
+    body: ['Conos erosionados, coladas de basalto y tubos volcánicos. Algunos manantiales termales afloran entre las fracturas. Los bordes de basalto forman cabos y pequeñas ensenadas en la costa.'],
+    unknown: 'Actividad eruptiva por definir.',
+    page: 'pp. 3 y 6',
+  },
+  {
+    id: 'lago', group: 'region', name: 'Gran Lago Oriental', type: 'Lago',
+    subtitle: 'Cuenca de la vertiente oriental', position: [0.716, -0.16], color: '#80d5d7',
+    location: 'Este y noreste',
+    body: ['Recibe los ríos de la vertiente oriental de la Corona Hendida. Entre acantilados, playas y terrazas, las aguas claras de las bahías se oscurecen hacia el interior del lago.'],
+    unknown: 'La superficie regional y la profundidad de la guía son estimaciones de trabajo. Salidas subterráneas, embarcaderos y flota por definir.',
+    page: 'pp. 3, 5–6 y 9',
+  },
+  {
+    id: 'yunque', group: 'other', name: 'Paso del Yunque', type: 'Paso de montaña',
+    subtitle: 'Cruce del norte', location: 'Norte · Sin coordenadas precisas',
+    body: ['Comunica las explotaciones septentrionales con Barak-Varn. La nieve y el hielo pueden cerrar el paso.'],
+    page: 'p. 8',
+  },
+  {
+    id: 'juramentos', group: 'other', name: 'Paso de los Juramentos', type: 'Paso de montaña',
+    subtitle: 'Cruce junto a la capital', location: 'Centro, junto a Kar-Dûrath · Sin coordenadas precisas',
+    body: ['Principal cruce entre las vertientes de la cordillera y punto de control de la capital.'],
+    page: 'p. 8',
+  },
+  {
+    id: 'carretas', group: 'other', name: 'Paso de las Carretas', type: 'Paso de montaña',
+    subtitle: 'Cruce del sur', location: 'Sur · Sin coordenadas precisas',
+    body: ['El cruce más bajo y ancho de los pasos descritos. Es esencial para el traslado de alimentos y cargas voluminosas.'],
+    page: 'pp. 7–8',
+  },
+  {
+    id: 'peaje', group: 'other', name: 'Pueblo del peaje', type: 'Asentamiento',
+    subtitle: 'En el camino hacia la capital', location: 'Camino a Kar-Dûrath · Sin coordenadas precisas',
+    body: ['Un pequeño pueblo junto al camino. Una barrera de madera y una atalaya marcan el peaje donde la comitiva se encuentra con el encargado y los canteros.'],
+    unknown: 'Nombre propio, coordenadas y tarifa por definir.',
+    source: 'peaje',
+    page: 'pp. 1–2',
+  },
+  {
+    id: 'cantera', group: 'other', name: 'Cantera subterránea', type: 'Lugar de sesión',
+    subtitle: 'Galería de carga vinculada al peaje', location: 'Vinculada al pueblo del peaje · Sin coordenadas precisas',
+    body: ['La galería de carga de piedra reúne dos ramales de vía. La guía de mesa sitúa allí el encargo que el encargado del peaje ofrece a la comitiva.'],
+    unknown: 'Coordenadas dentro del piso por definir.',
+    source: 'cantera',
+    page: 'pp. 1–3',
+  },
+];
+
+const pending = {
+  id: 'pendientes', name: 'Datos por definir', type: 'Estado del canon',
+  sections: [
+    ['Por definir', 'Ubicación de portales, red de puertos, embarcaderos, flota, poblaciones, guaridas, balance del lago y sus posibles salidas subterráneas.'],
+    ['Propuestas de la guía', 'Reparto exacto de superficies por región, profundidad del lago, intervalos de viaje y drenaje del suroeste mediante sumideros.'],
+    ['Alcance cartográfico', 'Las tres ciudades usan las coordenadas de la guía. Los marcadores de región orientan por sector. Los pasos, el pueblo del peaje y la cantera se consultan desde el índice.'],
+  ],
+  page: 'pp. 3, 6–9',
+};
+
+</script>
+<script>
+'use strict';
+
+const terrain = (() => {
+  // Geometry and shading interpolate sectors from the atlas. These samples are illustrative.
+  const tau = Math.PI * 2;
+  const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = (min, max, value) => {
+    const t = clamp((value - min) / (max - min));
+    return t * t * (3 - 2 * t);
+  };
+
+  function hash(x, z) {
+    let n = Math.imul(x, 0x1b873593) ^ Math.imul(z, 0x45d9f3b);
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+
+  function noise(x, z) {
+    const ix = Math.floor(x);
+    const iz = Math.floor(z);
+    const u = smooth(0, 1, x - ix);
+    const v = smooth(0, 1, z - iz);
+    return mix(mix(hash(ix, iz), hash(ix + 1, iz), u),
+      mix(hash(ix, iz + 1), hash(ix + 1, iz + 1), u), v);
+  }
+
+  function grain(x, z) {
+    return 0.56 * noise(x, z) + 0.27 * noise(2.07 * x + 12, 2.07 * z - 4) +
+      0.12 * noise(4.31 * x - 12, 4.31 * z + 6) + 0.05 * noise(8.73 * x + 9, 8.73 * z - 7);
+  }
+
+  function lakeEdge(x, z) {
+    const wavyCoast = x + (grain(x * 8 + 9, z * 8 + 30) - 0.5) * 0.22;
+    return Math.hypot((wavyCoast - 0.755) / 0.397, (z + 0.178) / 0.558);
+  }
+
+  function swampWeight(x, z) {
+    return (1 - smooth(0.75, 1.2, Math.hypot((x + 0.59) / 0.39, (z - 0.48) / 0.34))) * smooth(0.12, 0.32, z);
+  }
+
+  function volcanicWeight(x, z) {
+    return (1 - smooth(0.63, 1.2, Math.hypot((x - 0.526) / 0.325, (z - 0.505) / 0.36)));
+  }
+
+  function riverDistance(x, z) {
+    // Representative drainage only, sampled from broad directions described in the guide.
+    const west = z + 0.42 - (0.06 * Math.sin(x * 19) + 0.17 * (-x - 0.2));
+    const east = z + 0.10 - (0.055 * Math.sin(x * 16 + 1) + 0.07 * x);
+    const south = x - 0.105 - (0.045 * Math.sin(z * 19) - 0.035 * z);
+    const tributary = x + 0.20 - (0.53 * (z - 0.31) + 0.032 * Math.sin(z * 24));
+    return Math.min(x < -0.26 ? Math.abs(west) : 1, x > 0.03 ? Math.abs(east) : 1,
+      z > 0.32 ? Math.abs(south) : 1, z > 0.31 && z < 0.60 ? Math.abs(tributary) : 1);
+  }
+
+  function height(x, z) {
+    const broad = grain(x * 9 + 10, z * 9 + 20);
+    const texture = grain(x * 32 + 40, z * 32 + 15);
+    const spine = -0.155 + 0.23 * z + 0.043 * Math.sin(z * 9);
+    const flank = (x < spine ? 0.24 : 0.15) * (0.83 + 0.34 * broad);
+    const range = Math.exp(-Math.pow((x - spine) / flank, 2));
+    const crest = 1 - Math.abs(2 * noise(x * 13 + z * 5 + 12, z * 14 + 19) - 1);
+    const ridge = range * (0.068 + 0.15 * crest * crest + 0.105 * Math.pow(texture, 0.68)) *
+      (1 - 0.91 * smooth(0.31, 0.88, z));
+    const north = 0.13 * Math.exp(-((x + 0.15) ** 2 * 11 + (z + 0.735) ** 2 * 30)) * (0.32 + 0.9 * texture);
+    const foothills = 0.066 * (1 - smooth(-0.28, 0.0, x)) * (1 - smooth(0.20, 0.55, z)) * broad;
+    const terrace = 0.108 * smooth(-0.06, 0.26, x) * (1 - smooth(0.12, 0.56, z)) * (0.64 + 0.57 * broad);
+    const cone = (cx, cz, size) => {
+      const d = Math.hypot(x - cx, z - cz) / size;
+      return 0.070 * (1 - smooth(0.05, 1, d)) - 0.026 * (1 - smooth(0, 0.3, d));
+    };
+    const basalt = volcanicWeight(x, z) * (0.022 + 0.065 * texture) + cone(0.54, 0.51, 0.11) + cone(0.65, 0.36, 0.073);
+    const land = 0.024 + 0.049 * broad + ridge + north + foothills + terrace + basalt -
+      0.028 * swampWeight(x, z) - 0.012 * (1 - smooth(0, 0.032, riverDistance(x, z)));
+    return mix(0.022, Math.max(0.025, land), smooth(0.97, 1.12, lakeEdge(x, z)));
+  }
+
+  const palette = {
+    meadow: [0.46, 0.49, 0.27], field: [0.67, 0.57, 0.32],
+    forest: [0.24, 0.35, 0.21], tree: [0.42, 0.49, 0.27],
+    dry: [0.68, 0.55, 0.35], dryRock: [0.39, 0.34, 0.25],
+    stone: [0.50, 0.47, 0.40], paleRock: [0.69, 0.66, 0.58],
+    snow: [0.86, 0.91, 0.89], ice: [0.53, 0.70, 0.74],
+    marsh: [0.27, 0.44, 0.34], mud: [0.46, 0.46, 0.27],
+    basalt: [0.33, 0.33, 0.31], lavaRock: [0.46, 0.37, 0.32],
+    lake: [0.10, 0.32, 0.39], shore: [0.27, 0.53, 0.49],
+    river: [0.37, 0.60, 0.55], wall: [0.44, 0.37, 0.27],
+  };
+  const blend = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+  function surface(x, z) {
+    const h = height(x, z);
+    const sample = 0.005;
+    const dx = (height(x + sample, z) - height(x - sample, z)) / (2 * sample);
+    const dz = (height(x, z + sample) - height(x, z - sample)) / (2 * sample);
+    const slope = Math.hypot(dx, dz);
+    const normalScale = Math.hypot(dx, 1, dz);
+    const detail = grain(x * 65 + 17, z * 65 + 11);
+    const regional = grain(x * 11 + 7, z * 11 + 2);
+    const farEast = smooth(-0.12, 0.37, x) * (1 - smooth(0.28, 0.55, z));
+    const western = (1 - smooth(-0.48, 0.0, x)) * (1 - smooth(0.24, 0.51, z));
+    const marsh = swampWeight(x, z);
+    const agriculture = smooth(0.23, 0.56, z) * (1 - smooth(0.26, 0.53, x)) * (1 - marsh);
+    const patches = noise(Math.floor(x * 28) + 2, Math.floor(z * 33) - 2);
+    let color = blend(palette.meadow, palette.field, 0.18 + 0.59 * detail);
+    color = blend(color, blend(palette.dryRock, palette.dry, smooth(0.28, 0.65, regional)), farEast);
+    color = blend(color, blend(palette.forest, palette.tree, smooth(0.34, 0.69, detail)), western);
+    color = blend(color, blend(palette.meadow, palette.field, 0.23 + 0.62 * patches), agriculture);
+    color = blend(color, blend(palette.marsh, palette.mud, detail), marsh);
+    color = blend(color, blend(palette.basalt, palette.lavaRock, detail), volcanicWeight(x, z));
+    const rock = smooth(0.2, 0.64, slope) * smooth(0.08, 0.22, h) + 0.33 * smooth(0.16, 0.27, h);
+    color = blend(color, blend(palette.stone, palette.paleRock, detail), clamp(rock));
+    const ice = (1 - smooth(-0.73, -0.52, z)) * smooth(0.10, 0.25, h + regional * 0.09);
+    const highSnow = 0.75 * smooth(0.25, 0.33, h + detail * 0.035);
+    color = blend(color, blend(palette.ice, palette.snow, 0.42 + 0.5 * detail), Math.max(ice, highSnow));
+    const channels = (1 - smooth(0.004, 0.014, riverDistance(x, z))) * (1 - smooth(0.05, 0.12, h));
+    const ponds = marsh * (1 - smooth(0.45, 0.55, grain(x * 21, z * 24)));
+    color = blend(color, palette.river, Math.max(channels * 0.84, ponds * 0.67));
+    const edge = lakeEdge(x, z);
+    const water = 1 - smooth(0.968, 1.009, edge);
+    const shallows = smooth(0.69, 0.99, edge);
+    color = blend(color, blend(palette.lake, palette.shore, shallows), water);
+    return [x, h, z, -dx / normalScale, 1 / normalScale, -dz / normalScale, ...color, water];
+  }
+
+  function mesh(rings, sectors) {
+    const points = [];
+    const triangles = [];
+    for (let row = 0; row <= rings; row++) {
+      const r = row / rings;
+      for (let i = 0; i < sectors; i++) {
+        const angle = i / sectors * tau;
+        points.push(surface(r * Math.cos(angle), r * Math.sin(angle)));
+        if (row > 0) {
+          const n = row * sectors + i;
+          const next = row * sectors + (i + 1) % sectors;
+          triangles.push(n - sectors, next, n, n - sectors, next - sectors, next);
+        }
+      }
+    }
+    const base = points.length;
+    for (let i = 0; i < sectors; i++) {
+      const rim = points[base - sectors + i];
+      const [x, y, z] = rim;
+      points.push([x, y, z, x, 0, z, ...palette.wall, 2], [x, -0.12, z, x, 0, z, ...palette.wall, 2]);
+      const cur = base + i * 2;
+      const next = base + ((i + 1) % sectors) * 2;
+      triangles.push(cur, cur + 1, next, cur + 1, next + 1, next);
+    }
+    return {points, triangles};
+  }
+
+  function project(camera, x, y, z) {
+    const horizontal = camera.cosYaw * x - camera.sinYaw * z;
+    const forward = camera.sinYaw * x + camera.cosYaw * z;
+    return [
+      camera.cx + camera.scale * horizontal,
+      camera.cy + camera.scale * (forward * camera.sinTilt - y * camera.cosTilt),
+      -(forward * camera.cosTilt + y * camera.sinTilt),
+    ];
+  }
+
+  const vertexShader = [
+    'attribute vec3 aPoint;',
+    'attribute vec3 aNormal;',
+    'attribute vec3 aColor;',
+    'attribute float aMaterial;',
+    'uniform vec4 uRotation;',
+    'uniform vec4 uScreen;',
+    'varying mediump vec3 vPoint, vNormal, vColor;',
+    'varying mediump float vMaterial;',
+    'void main() {',
+    '  float h = uRotation.x * aPoint.x - uRotation.y * aPoint.z;',
+    '  float f = uRotation.y * aPoint.x + uRotation.x * aPoint.z;',
+    '  float down = f * uRotation.z - aPoint.y * uRotation.w;',
+    '  float depth = -(f * uRotation.w + aPoint.y * uRotation.z) * 0.65;',
+    '  gl_Position = vec4(h * uScreen.x + uScreen.z, -down * uScreen.y + uScreen.w, depth, 1.0);',
+    '  vPoint = aPoint; vNormal = aNormal; vColor = aColor; vMaterial = aMaterial;',
+    '}',
+  ].join('\n');
+
+  const fragmentShader = [
+    'precision mediump float;',
+    'varying mediump vec3 vPoint, vNormal, vColor;',
+    'varying mediump float vMaterial;',
+    'void main() {',
+    '  vec3 normal = normalize(vNormal);',
+    '  float sun = max(0.0, dot(normal, normalize(vec3(-0.62, 0.90, -0.55))));',
+    '  float bounce = max(0.0, dot(normal, normalize(vec3(0.63, 0.37, 0.67))));',
+    '  float grit = fract(sin(dot(floor(vPoint.xz * 280.0), vec2(37.91, 69.17))) * 437.5);',
+    '  float pigment = 0.77 + 0.41 * sun + 0.07 * bounce + (grit - 0.5) * 0.15;',
+    '  vec3 color = vColor * pigment;',
+    '  if (vMaterial > 1.5) {',
+    '    float beds = sin(vPoint.y * 186.0 + sin(vPoint.x * 15.0 + vPoint.z * 26.0) * 0.55);',
+    '    color = vColor * (0.49 + 0.33 * sun + beds * 0.105 + grit * 0.12);',
+    '    color = mix(color, vec3(0.15, 0.18, 0.12), (1.0 - smoothstep(-0.12, -0.075, vPoint.y)) * 0.5);',
+    '  } else {',
+    '    float line = abs(fract(vPoint.y * 78.0 + 0.5) - 0.5);',
+    '    color *= 1.0 - (1.0 - smoothstep(0.012, 0.067, line)) * 0.13 * (1.0 - vMaterial);',
+    '    float ripple = sin(vPoint.x * 68.0 + vPoint.z * 142.0 + sin(vPoint.x * 33.0) * 2.0);',
+    '    color += vec3(0.013, 0.026, 0.032) * ripple * vMaterial;',
+    '    float bevel = smoothstep(0.988, 0.999, length(vPoint.xz));',
+    '    color = mix(color, vec3(0.65, 0.53, 0.34), bevel * 0.63);',
+    '  }',
+    '  gl_FragColor = vec4(color, 1.0);',
+    '}',
+  ].join('\n');
+
+  function webglRenderer(canvas) {
+    const gl = canvas.getContext('webgl', {alpha: true, antialias: true});
+    if (!gl) return null;
+    const compile = (type, source) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    };
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexShader));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentShader));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const {points, triangles} = mesh(104, 164);
+    const vertices = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
+    const indexes = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexes);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
+    for (const [name, size, offset] of [['aPoint', 3, 0], ['aNormal', 3, 3], ['aColor', 3, 6], ['aMaterial', 1, 9]]) {
+      const location = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 40, offset * 4);
+    }
+    const rotation = gl.getUniformLocation(program, 'uRotation');
+    const screen = gl.getUniformLocation(program, 'uScreen');
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    return camera => {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform4f(rotation, camera.cosYaw, camera.sinYaw, camera.sinTilt, camera.cosTilt);
+      gl.uniform4f(screen, 2 * camera.scale / camera.width, 2 * camera.scale / camera.height,
+        2 * camera.cx / camera.width - 1, 1 - 2 * camera.cy / camera.height);
+      gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
+    };
+  }
+
+  function softwareRenderer(canvas) {
+    const context = canvas.getContext('2d');
+    const {points, triangles} = mesh(48, 106);
+    const faces = [];
+    for (let i = 0; i < triangles.length; i += 3) {
+      const indexes = triangles.slice(i, i + 3);
+      const samples = indexes.map(index => points[index]);
+      const sum = column => (samples[0][column] + samples[1][column] + samples[2][column]) / 3;
+      const [nx, ny, nz, r, g, b, material] = [3, 4, 5, 6, 7, 8, 9].map(sum);
+      const light = Math.max(0, -0.5 * nx + 0.74 * ny - 0.45 * nz);
+      const exposure = (material === 2 ? 0.54 : 0.75) + light * 0.46;
+      const color = [r, g, b].map(value => Math.round(clamp(value * exposure) * 255)).join(',');
+      faces.push({indexes, color: 'rgb(' + color + ')', depth: 0});
+    }
+    return camera => {
+      const projected = points.map(point => project(camera, point[0], point[1], point[2]));
+      context.setTransform(canvas.width / camera.width, 0, 0, canvas.height / camera.height, 0, 0);
+      context.clearRect(0, 0, camera.width, camera.height);
+      for (const face of faces) face.depth = face.indexes.reduce((total, i) => total + projected[i][2], 0);
+      faces.sort((a, b) => b.depth - a.depth);
+      context.lineWidth = 0.38;
+      for (const {indexes, color} of faces) {
+        const [a, b, c] = indexes.map(i => projected[i]);
+        context.beginPath();
+        context.moveTo(a[0], a[1]);
+        context.lineTo(b[0], b[1]);
+        context.lineTo(c[0], c[1]);
+        context.closePath();
+        context.fillStyle = context.strokeStyle = color;
+        context.fill();
+        context.stroke();
+      }
+    };
+  }
+
+  function createRenderer(originalCanvas) {
+    let canvas = originalCanvas;
+    let render;
+    function useFallback() {
+      const replacement = canvas.cloneNode();
+      canvas.replaceWith(replacement);
+      canvas = replacement;
+      canvas.dataset.renderer = 'canvas';
+      render = softwareRenderer(canvas);
+    }
+    try {
+      render = webglRenderer(canvas);
+    } catch (error) {
+      console.warn('El relieve usará el renderizador alternativo.', error);
+    }
+    if (render) canvas.dataset.renderer = 'webgl';
+    else useFallback();
+    return {
+      draw(camera) {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.round(camera.width * ratio);
+        const height = Math.round(camera.height * ratio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        render(camera);
+      },
+    };
+  }
+
+  const bounds = [];
+  for (let r = 0.0; r <= 1.01; r += 0.10) {
+    for (let i = 0; i < 48; i++) {
+      const x = r * Math.cos(i / 48 * tau);
+      const z = r * Math.sin(i / 48 * tau);
+      bounds.push([x, height(x, z), z]);
+      if (r > 0.99) bounds.push([x, -0.12, z]);
+    }
+  }
+
+  function makeCamera(width, viewportHeight, yaw, tilt, zoom) {
+    const sinYaw = Math.sin(yaw);
+    const cosYaw = Math.cos(yaw);
+    const sinTilt = Math.sin(tilt);
+    const cosTilt = Math.cos(tilt);
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const [x, y, z] of bounds) {
+      const down = (sinYaw * x + cosYaw * z) * sinTilt - y * cosTilt;
+      top = Math.min(down, top);
+      bottom = Math.max(down, bottom);
+    }
+    const padWidth = width < 500 ? 26 : 75;
+    const scale = Math.min((width - padWidth) / 2, (viewportHeight - 76) / (bottom - top)) * zoom;
+    return {
+      width, height: viewportHeight, sinYaw, cosYaw, sinTilt, cosTilt, scale,
+      cx: width / 2, cy: viewportHeight / 2 - scale * (top + bottom) / 2 + 1,
+    };
+  }
+
+  return {height, project, createRenderer, makeCamera};
+})();
+
+</script>
+<script>
+'use strict';
+
+const stage = document.getElementById('map-stage');
+const pinLayer = document.getElementById('pins');
+const entryList = document.getElementById('entries');
+const sheet = document.getElementById('sheet');
+const compass = document.getElementById('compass-rose');
+const relief = document.getElementById('relief');
+const topView = document.getElementById('top');
+const zoomIn = document.getElementById('zoom-in');
+const zoomOut = document.getElementById('zoom-out');
+const entryMap = new Map([...places, pending].map(place => [place.id, place]));
+const groupNames = {city: 'Ciudades', region: 'Regiones', other: 'Otros lugares · Sin coordenadas'};
+const icons = {
+  city: 'M4 20h16V9h-3V5h-3v4h-4V5H7v4H4z M9 20v-4a3 3 0 0 1 6 0v4',
+  region: 'M3 19 9 8l3 5 3-8 6 14z M7 12l2 2 2-2 M13 10l2 2 2-2',
+  lake: 'M3 8c3-4 6 4 9 0s6 4 9 0 M3 13c3-4 6 4 9 0s6 4 9 0 M3 18c3-4 6 4 9 0s6 4 9 0',
+  other: 'M12 21s6-5 6-11a6 6 0 0 0-12 0c0 6 6 11 6 11z M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+};
+const limits = {min: 0.8, max: 2.4};
+const initial = {yaw: -0.13, tilt: 0.60, zoom: 1, mode: 'relief'};
+const view = {...initial};
+const renderer = terrain.createRenderer(document.getElementById('terrain'));
+let pills = [];
+let filter = 'all';
+let frame = null;
+let active = null;
+let drag = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', icons[name]);
+  svg.append(path);
+  return svg;
+}
+
+function listEntry(place) {
+  const button = el('button', 'entry');
+  const graphic = el('span', 'entry-icon');
+  const copy = el('span', 'entry-copy');
+  const cue = el('span', 'item-cue', '+');
+  cue.setAttribute('aria-hidden', 'true');
+  button.type = 'button';
+  button.dataset.entry = place.id;
+  if (place.color) button.style.setProperty('--item-color', place.color);
+  graphic.append(icon(place.id === 'lago' ? 'lake' : place.group));
+  copy.append(el('strong', '', place.name), el('span', 'entry-subtitle', place.subtitle));
+  button.append(graphic, copy, cue);
+  return button;
+}
+
+function buildList() {
+  const fragment = document.createDocumentFragment();
+  for (const [group, name] of Object.entries(groupNames)) {
+    const section = el('section', 'entry-section');
+    section.dataset.group = group;
+    const label = el('h3', 'entry-heading', name);
+    label.id = 'group-' + group;
+    section.setAttribute('aria-labelledby', label.id);
+    section.append(label, ...places.filter(place => place.group === group).map(listEntry));
+    fragment.append(section);
+  }
+  entryList.replaceChildren(fragment);
+}
+
+function buildPins() {
+  pills = places.filter(place => place.position).map(place => {
+    const [x, z] = place.position;
+    const button = el('button', 'pin ' + place.group);
+    const label = el('span', 'pin-label', place.name);
+    label.setAttribute('aria-hidden', 'true');
+    button.type = 'button';
+    button.dataset.entry = place.id;
+    button.setAttribute('aria-label', 'Ver ficha de ' + place.name);
+    button.style.setProperty('--pin-color', place.color || '#e9c88c');
+    button.append(icon(place.group), label);
+    pinLayer.append(button);
+    return {button, place, x, z, y: terrain.height(x, z) + 0.025};
+  });
+}
+
+function render() {
+  frame = null;
+  const {clientWidth: width, clientHeight: height} = stage;
+  if (!width || !height) return;
+  const tilt = view.mode === 'top' ? Math.PI / 2 : view.tilt;
+  const camera = terrain.makeCamera(width, height, view.yaw, tilt, view.zoom);
+  renderer.draw(camera);
+  const inset = 12;
+  for (const pin of pills) {
+    const [x, y] = terrain.project(camera, pin.x, pin.y, pin.z);
+    pin.button.hidden = (filter !== 'all' && filter !== pin.place.group) ||
+      x < inset || y < inset || x > width - inset || y > height - inset;
+    pin.button.style.transform = 'translate(' + x + 'px, ' + y + 'px) translate(-50%, -50%)';
+  }
+  const northAngle = Math.atan2(camera.sinYaw, camera.cosYaw * camera.sinTilt);
+  compass.style.transform = 'rotate(' + northAngle + 'rad)';
+}
+
+function requestRender() {
+  if (frame === null) frame = requestAnimationFrame(render);
+}
+
+function updateView() {
+  relief.setAttribute('aria-pressed', String(view.mode === 'relief'));
+  topView.setAttribute('aria-pressed', String(view.mode === 'top'));
+  zoomIn.disabled = view.zoom >= limits.max;
+  zoomOut.disabled = view.zoom <= limits.min;
+  requestRender();
+}
+
+function changeZoom(multiplier) {
+  view.zoom = Math.min(limits.max, Math.max(limits.min, view.zoom * multiplier));
+  updateView();
+}
+
+function activateFilter(next) {
+  filter = next;
+  for (const button of document.querySelectorAll('[data-filter]')) {
+    button.setAttribute('aria-pressed', String(next === button.dataset.filter));
+  }
+  for (const section of entryList.children) section.hidden = next !== 'all' && section.dataset.group !== next;
+  entryList.scrollTop = 0;
+  requestRender();
+}
+
+function showSheet(id) {
+  const place = entryMap.get(id);
+  if (!place) return;
+  active = id;
+  const name = sourceIds[place.source || 'atlas'];
+  document.getElementById('sheet-kind').textContent = place.type;
+  document.getElementById('sheet-title').textContent = place.name;
+  const location = document.getElementById('sheet-location');
+  location.textContent = place.location || '';
+  location.hidden = !place.location;
+  const body = document.getElementById('sheet-body');
+  const blocks = place.sections
+    ? place.sections.flatMap(([heading, copy]) => [el('h3', '', heading), el('p', '', copy)])
+    : place.body.map(copy => el('p', '', copy));
+  body.replaceChildren(...blocks);
+  const unknown = document.getElementById('sheet-unknown');
+  unknown.textContent = place.unknown || '';
+  unknown.hidden = !place.unknown;
+  const source = document.getElementById('sheet-source');
+  source.textContent = name + ' · ' + place.page;
+  for (const button of document.querySelectorAll('[data-entry="' + id + '"]')) {
+    button.classList.add('selected');
+    button.setAttribute('aria-current', 'true');
+  }
+  sheet.showModal();
+  sheet.scrollTop = 0;
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.entry) showSheet(button.dataset.entry);
+  if (button.dataset.filter) activateFilter(button.dataset.filter);
+});
+
+sheet.addEventListener('click', event => {
+  if (event.target === sheet) sheet.close();
+});
+sheet.addEventListener('close', () => {
+  for (const button of document.querySelectorAll('[data-entry="' + active + '"]')) {
+    button.classList.remove('selected');
+    button.removeAttribute('aria-current');
+  }
+  active = null;
+});
+
+relief.addEventListener('click', () => { view.mode = 'relief'; updateView(); });
+topView.addEventListener('click', () => { view.mode = 'top'; updateView(); });
+document.getElementById('left').addEventListener('click', () => { view.yaw -= Math.PI / 12; requestRender(); });
+document.getElementById('right').addEventListener('click', () => { view.yaw += Math.PI / 12; requestRender(); });
+zoomIn.addEventListener('click', () => changeZoom(1.19));
+zoomOut.addEventListener('click', () => changeZoom(1 / 1.19));
+document.getElementById('reset').addEventListener('click', () => { Object.assign(view, initial); updateView(); });
+
+stage.addEventListener('pointerdown', event => {
+  if (event.target.tagName !== 'CANVAS' || event.button !== 0 || drag) return;
+  drag = {pointer: event.pointerId, x: event.clientX, y: event.clientY, canvas: event.target};
+  drag.canvas.classList.add('dragging');
+  stage.setPointerCapture(event.pointerId);
+});
+stage.addEventListener('pointermove', event => {
+  if (drag?.pointer !== event.pointerId) return;
+  view.yaw += (event.clientX - drag.x) * 0.009;
+  if (view.mode === 'relief') {
+    view.tilt = Math.max(0.38, Math.min(1.20, view.tilt + (event.clientY - drag.y) * 0.005));
+  }
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  requestRender();
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  stage.addEventListener(type, event => {
+    if (drag?.pointer !== event.pointerId) return;
+    drag.canvas.classList.remove('dragging');
+    drag = null;
+  });
+}
+
+buildList();
+buildPins();
+new ResizeObserver(requestRender).observe(stage);
+updateView();
+
+</script>
+</body>
+</html>
